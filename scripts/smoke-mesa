@@ -10,14 +10,22 @@ prefix=$(realpath -e -- "$1")
 output=$2
 scripts=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 icd=$prefix/share/vulkan/icd.d/intel_icd.x86_64.json
+# Name the failed criterion and its log. Keep a failed command's exit status.
+fail() { printf 'FAIL: expected %s. Read %s\n' "$1" "$2" >&2; exit "${3:-1}"; }
 
-"$scripts/verify-mesa" "$prefix" vulkan 64 -- vulkaninfo --summary > "$output/anv.log" 2>&1
-grep -Eq 'deviceID[[:space:]]*=[[:space:]]*0x46a6' "$output/anv.log"
-grep -Eq 'driverID[[:space:]]*=[[:space:]]*DRIVER_ID_INTEL_OPEN_SOURCE_MESA' "$output/anv.log"
+"$scripts/verify-mesa" "$prefix" vulkan 64 -- vulkaninfo --summary > "$output/anv.log" 2>&1 ||
+	fail 'verify-mesa to pass for ANV' "$output/anv.log" $?
+grep -Eq 'deviceID[[:space:]]*=[[:space:]]*0x46a6' "$output/anv.log" ||
+	fail 'Vulkan deviceID 0x46a6' "$output/anv.log"
+grep -Eq 'driverID[[:space:]]*=[[:space:]]*DRIVER_ID_INTEL_OPEN_SOURCE_MESA' "$output/anv.log" ||
+	fail 'Vulkan driverID DRIVER_ID_INTEL_OPEN_SOURCE_MESA' "$output/anv.log"
 
-"$scripts/with-mesa" "$prefix" glx 64 -- env LD_DEBUG=files glxinfo -B > "$output/iris.log" 2>&1
-grep -Eq 'Accelerated:[[:space:]]*yes' "$output/iris.log"
-grep -Eq 'Device:.*ADL GT2.*\(0x46a6\)' "$output/iris.log"
+"$scripts/with-mesa" "$prefix" glx 64 -- env LD_DEBUG=files glxinfo -B > "$output/iris.log" 2>&1 ||
+	fail 'glxinfo -B to pass under with-mesa' "$output/iris.log" $?
+grep -Eq 'Accelerated:[[:space:]]*yes' "$output/iris.log" ||
+	fail 'an accelerated GLX renderer' "$output/iris.log"
+grep -Eq 'Device:.*ADL GT2.*\(0x46a6\)' "$output/iris.log" ||
+	fail 'GLX Device ADL GT2 (0x46a6)' "$output/iris.log"
 
 # Require both the Mesa GLX vendor and Gallium backend from the requested output.
 for name in libGLX_mesa libgallium; do
@@ -31,10 +39,7 @@ for name in libGLX_mesa libgallium; do
 			break
 		fi
 	done < <(sed -n "s/.*calling init: \(.*\/$name[^/]*\)$/\1/p" "$output/iris.log")
-	if [[ $found != true ]]; then
-		printf 'GLX did not initialize %s from %s\n' "$name" "$prefix" >&2
-		exit 1
-	fi
+	[[ $found == true ]] || fail "GLX to initialize $name from $prefix" "$output/iris.log"
 done
 
 "$scripts/../benchmarks/workloads/packed-dot/run.sh" "$icd" --execute |

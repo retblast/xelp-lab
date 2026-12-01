@@ -19,7 +19,10 @@ order into one, two or three of the images. The inactive images are allocated
 but receive no commands. Tiling, shader, barriers and attachment operations
 follow the first sweep. Each run uses 96 warmup draws and 20 GPU timestamp
 intervals. CPU readback follows the timed draws and checks all active images.
-Seven blocks rotate the order of sizes and vary the order of reuse cases.
+Seven blocks rotate the order of sizes. Each size ran in at most four of the
+six orders of the reuse cases, and 1920×1080 ran only in table order or its
+reverse, so its two-active-image case always ran second
+(`benchmarks/workloads/offscreen/run.sh` lines 153–157 at commit 5bf7972).
 
 ```sh
 out=benchmarks/experiments/local/reuse-controlled-repro

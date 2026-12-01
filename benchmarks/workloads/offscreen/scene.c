@@ -29,7 +29,8 @@ static uint32_t number(const char *text, uint32_t max)
 {
 	char *end;
 	unsigned long value = strtoul(text, &end, 10);
-	if (end == text || *end || value > max)
+	/* Decimal digits only: strtoul also takes space, a sign and negative wrap-around. */
+	if (*text < '0' || *text > '9' || *end || value > max)
 		fail("Invalid bounded scene argument");
 	return (uint32_t)value;
 }
@@ -256,7 +257,8 @@ static void save_graphics_cache(VkDevice device, VkPipelineCache cache, const ch
 
 int main(int argc, char **argv)
 {
-	enum { max_samples = 20, region_pitch = 1088 };
+	enum { max_samples = 20, region_pitch = 1088, max_height = 1080 };
+	_Static_assert(region_pitch >= max_height, "Each region must hold the tallest image");
 	const bool discard = (argc == 9 || argc == 10) && !strcmp(argv[8], "--discard");
 	const bool submit_probe = argc == 10 && discard && !strcmp(argv[9], "--submit-probe");
 	const bool counter_workload = argc == 10 && discard && !strcmp(argv[9], "--imc");
@@ -276,8 +278,13 @@ int main(int argc, char **argv)
 	const bool sync_probe = color_scope || (argc == 10 && discard && !strcmp(argv[9], "--sync-broad"));
 	if (argc != 6 && argc != 8 && !(argc == 9 && discard) && !fixed_target && !sync_probe)
 		fail("Usage: scene VERT.spv FRAG.spv WIDTH HEIGHT WORK [TARGET_WORDS TEXTURE_SIDE [--discard [--imc|--submit-probe|--single-region|--split-regions|--split-images|--rotate-targets|--reuse-1|--reuse-2|--reuse-3|--fixed-target|--sync-broad|--sync-color|--sync-grouped]]]");
-	uint32_t width = number(argv[3], 1920), height = number(argv[4], 1080);
+#ifdef XELP_SALT_DRAWS
+	if (submit_probe)
+		fail("The salted build does not support --submit-probe");
+#endif
+	uint32_t width = number(argv[3], 1920), height = number(argv[4], max_height);
 	const bool traffic = argc >= 8;
+	const char *mode_name = argc == 10 ? argv[9] + 2 : argc == 9 ? "discard" : traffic ? "traffic" : "arithmetic";
 	uint32_t iterations = number(argv[5], traffic ? 8 : 128);
 	uint32_t words = traffic ? number(argv[6], 4) : 1;
 	uint32_t texture_side = traffic ? number(argv[7], 2048) : 0;
@@ -289,6 +296,14 @@ int main(int argc, char **argv)
 	const uint32_t warmup_frames = (sync_probe || submit_probe || counter_workload) ? 12 : 96;
 	const uint32_t sample_frames = (sync_probe || submit_probe || counter_workload) ? 6 : max_samples;
 	const uint32_t draws_per_sample = sync_probe ? 4 : 1;
+	enum { max_targets = 3 };
+	const uint32_t target_count = region_test ? 2 : (rotate || controlled_reuse ? max_targets : 1);
+	const uint32_t active_targets = region_test ? (split_images ? 2 : 1) :
+		(controlled_reuse ? (uint32_t)(argv[9][8] - '0') : target_count);
+	const uint32_t region_count = split_regions || split_images ? 2 : active_targets;
+	/* group_index and the target and region cycle restart at the first timed draw. */
+	if (warmup_frames % draws_per_sample || warmup_frames % (region_run * region_count))
+		fail("Warm-up draws must end at a draw group and target cycle boundary");
 
 	VkApplicationInfo app = {
 		.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
@@ -333,6 +348,7 @@ int main(int argc, char **argv)
 	free(families);
 	double period = props.properties.limits.timestampPeriod;
 	printf("clock,%u,%.9g\n", bits, period);
+	printf("config,%s,fixed_render_area=%d,batch_regions=%d\n", mode_name, fixed_render_area, region_run > 1);
 	float priority = 1.0f;
 	VkDeviceQueueCreateInfo queue_info = {
 		.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
@@ -363,11 +379,6 @@ int main(int argc, char **argv)
 		[4] = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |
 		      VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT,
 	};
-	enum { max_targets = 3 };
-	const uint32_t target_count = region_test ? 2 : (rotate || controlled_reuse ? max_targets : 1);
-	const uint32_t active_targets = region_test ? (split_images ? 2 : 1) :
-		(controlled_reuse ? (uint32_t)(argv[9][8] - '0') : target_count);
-	const uint32_t region_count = split_regions || split_images ? 2 : active_targets;
 	struct image_resource targets[max_targets];
 	for (uint32_t i = 0; i < target_count; i++)
 		targets[i] = create_image(physical, device, format,
@@ -432,10 +443,18 @@ int main(int argc, char **argv)
 		vkUpdateDescriptorSets(device, 1, &write, 0, NULL);
 	}
 
+#ifdef XELP_SALT_DRAWS
+	/* The third word salts each draw. The check expects the salt of the last draw to each slot. */
+	uint32_t push_data[] = {iterations, traffic ? texture_side - 1 : 0, 0};
+#else
 	uint32_t push_data[] = {iterations, traffic ? texture_side - 1 : 0};
+#endif
 	VkPushConstantRange push = {
 		VK_SHADER_STAGE_FRAGMENT_BIT, 0, traffic ? sizeof(push_data) : sizeof(iterations),
 	};
+#ifdef XELP_SALT_DRAWS
+	push.size = sizeof(push_data);
+#endif
 	VkPipelineLayoutCreateInfo layout_info = {
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
 		.setLayoutCount = traffic ? 1 : 0, .pSetLayouts = traffic ? &descriptor_layout : NULL,
@@ -621,8 +640,13 @@ int main(int argc, char **argv)
 				      reused ? VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT : VK_ACCESS_2_NONE,
 				      color_scope ? VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT :
 						    VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT,
+#ifndef XELP_SEED_HAZARD
 				      VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT |
 				      (fixed_render_area ? VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT : 0));
+#else
+				      /* The validation control: the LOAD operation's read has no access scope. */
+				      VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
+#endif
 			if (region_test) {
 				VkRect2D scissor = rect;
 				scissor.offset.y = (int32_t)(((frame / region_run) % region_count) * region_pitch);
@@ -635,6 +659,10 @@ int main(int argc, char **argv)
 			vkCmdPushConstants(command, layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0,
 					   push.size, push_data);
 		}
+#ifdef XELP_SALT_DRAWS
+		push_data[2] = frame + 1;
+		vkCmdPushConstants(command, layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, push.size, push_data);
+#endif
 		vkCmdDraw(command, 3, 1, 0, 0);
 		if (!grouped || group_index + 1 == draws_per_sample)
 			vkCmdEndRendering(command);
@@ -687,6 +715,18 @@ int main(int argc, char **argv)
 	uint64_t mask = UINT64_MAX >> (64 - bits);
 	void *mapped;
 	CHECK(vkMapMemory(device, readback.memory, 0, readback_size * target_count, 0, &mapped));
+#ifdef XELP_SALT_DRAWS
+	/* Strip the salt of the last draw the schedule aims at each slot. Pixels from any other draw stay wrong. */
+	for (uint32_t i = 0; i < region_count; i++) {
+		uint32_t salt = 0;
+		for (uint32_t frame = 0; frame < warmup_frames + sample_frames * draws_per_sample; frame++)
+			if ((frame / region_run) % region_count == i)
+				salt = frame + 1;
+		uint32_t *slot = (uint32_t *)((char *)mapped + i * readback_size);
+		for (VkDeviceSize word = 0; word < readback_size / sizeof(uint32_t); word++)
+			slot[word] ^= salt;
+	}
+#endif
 	for (uint32_t i = 0; i < region_count; i++)
 		verify_pixels((const uint32_t *)((const char *)mapped + i * readback_size),
 			      width, height, iterations, words, texture_side, region_test ? i * region_pitch : 0);
@@ -740,21 +780,21 @@ int main(int argc, char **argv)
 		}
 		for (uint32_t i = 0; i < repeats + 16; i++) {
 			bool batch = (i % 2) != 0;
-			uint32_t count = batch ? batch_size : 1;
+			uint32_t per_submit = batch ? batch_size : 1;
 			CHECK(vkResetFences(device, 1, &fence));
 			uint64_t start = monotonic_ns();
 			uint64_t cpu = clock_ns(CLOCK_THREAD_CPUTIME_ID);
-			submit.commandBufferCount = count;
-			for (uint32_t j = 0; j < batch_size; j += count) {
+			submit.commandBufferCount = per_submit;
+			for (uint32_t j = 0; j < batch_size; j += per_submit) {
 				submit.pCommandBuffers = &buffers[j];
-				CHECK(vkQueueSubmit(queue, 1, &submit, j + count == batch_size ? fence : VK_NULL_HANDLE));
+				CHECK(vkQueueSubmit(queue, 1, &submit, j + per_submit == batch_size ? fence : VK_NULL_HANDLE));
 			}
 			uint64_t cpu_elapsed = clock_ns(CLOCK_THREAD_CPUTIME_ID) - cpu;
 			uint64_t wall = monotonic_ns() - start;
 			CHECK(vkWaitForFences(device, 1, &fence, VK_TRUE, UINT64_C(2000000000)));
 			if (i >= 16)
 				printf("submit,%u,%u,%u,%" PRIu64 ",%" PRIu64 ",%" PRIu64 "\n",
-				       unused_count, count, i - 16, cpu_elapsed, wall, monotonic_ns() - start);
+				       unused_count, per_submit, i - 16, cpu_elapsed, wall, monotonic_ns() - start);
 		}
 
 		CHECK(vkResetCommandBuffer(command, 0));

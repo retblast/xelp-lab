@@ -39,7 +39,10 @@ dp4a (8) r3:d r1<0>:d r2:d r3<1>:d {$0.dst}
 **Disposition.** ANV generated native `DP4A` for this shader on both local
 builds. This rules out a blanket absence of native packed signed dot lowering.
 The historical XeSS workload has no captured shader, so its path remains
-unknown. Execution correctness for selected cases is tracked in the [execution check](../../benchmarks/experiments/packed-dot-correctness.md). Throughput and game
+unknown. Execution correctness for selected cases is tracked in the [execution check](../../benchmarks/experiments/packed-dot-correctness.md). The
+[timing baseline](../../benchmarks/experiments/packed-dot-timing.md) measured
+GPU time for one output-checked dependent workload in packed,
+scalar-equivalent and add-control forms. Peak instruction throughput and game
 performance remain unmeasured. See the [Mesa source trace](../source-map/mesa.md)
 for the generation gates and a prior saturating destination-type fix.
 
@@ -61,12 +64,13 @@ or its disassembly format. Read the printed capture if this assertion fails.
 ## Next decision
 
 Run a small set of packed signed, unsigned, mixed, and saturating CTS cases
-before changing lowering. For performance, compare output-checked packed and
-scalar-equivalent compute shaders at the same launch dimensions and buffer
-traffic. Use GPU timestamps for repeated runs. Inspect final SIMD width,
-register use, spills and instructions. Also capture one reproducible
-upscaler workload and identify its actual shader path. Pursue a compiler
-patch only if the selected code path shows a repeatable inefficiency.
+before changing lowering. The
+[timing baseline](../../benchmarks/experiments/packed-dot-timing.md)
+completed the packed and scalar-equivalent timestamp comparison and recorded
+final SIMD width and instructions, but not register use or spills. Also
+capture one reproducible upscaler workload and identify its actual shader
+path. Pursue a compiler patch only if the selected code path shows a
+repeatable inefficiency.
 
 [props]: https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceShaderIntegerDotProductProperties.html
 [spv]: https://github.khronos.org/SPIRV-Registry/extensions/KHR/SPV_KHR_integer_dot_product.html

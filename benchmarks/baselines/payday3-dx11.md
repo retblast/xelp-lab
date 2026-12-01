@@ -23,8 +23,19 @@ marked. A window label denotes elapsed time in the log.
 Logged FPS is inter-frame count divided by elapsed time. For percentile
 and slow-tail metrics, exclude 11 impossible durations in A and four in
 B. Each was about 35 hours, longer than the entire clip. Other long
-intervals stay in the distribution. The reason for the corrupt values
-is unknown. The [game summarizer](../workloads/proton-scene/summarize-game.py)
+intervals stay in the distribution. Documented in MangoHud v0.8.4
+source but not yet checked against the raw logs: the frame time is the
+current time minus the last present time
+([frame time](https://github.com/flightlessmango/MangoHud/blob/v0.8.4/src/overlay.cpp#L314)),
+that time starts at zero for every swapchain created by
+`vkCreateSwapchainKHR`
+([new state](https://github.com/flightlessmango/MangoHud/blob/v0.8.4/src/vulkan.cpp#L420),
+[creation](https://github.com/flightlessmango/MangoHud/blob/v0.8.4/src/vulkan.cpp#L1623)),
+and its clock, `CLOCK_MONOTONIC_RAW`, counts from boot
+([clock](https://github.com/flightlessmango/MangoHud/blob/v0.8.4/src/mesa/util/os_time.c#L57-L72)).
+The check is that within one log, frame time minus elapsed time is the
+same, to the logged precision, for every excluded row.
+The [game summarizer](../workloads/proton-scene/summarize-game.py)
 reports how many it excludes. Full-run 1% lows mix all captured phases.
 
 A started with saved settings of 1280×800 and a 30 FPS cap. B started
@@ -52,7 +63,9 @@ The stated sizes are output sizes, not internal render resolutions.
   OS-side package power was not readable. No capture exposed DRAM
   bandwidth or shader-compilation timing.
 
-This is a real-session baseline on the installed Mesa build. The
+This is a real-session baseline on the Mesa build the game loaded
+(ANV 26.2.6). It is not the lab's 26.3.1 reference build
+([independent review](../../reports/independent-review.md)). The
 roughly 28 FPS steady window in B is useful despite the misleading
 36.5 FPS mixed average. A repeatable scene with a fixed swapchain
 size and cap is required to measure driver changes. Use one explicit
@@ -61,7 +74,8 @@ scene interval and retain a normal gameplay pass separately.
 ## Reproduce the analysis
 
 The raw files are local and ignored. Select the main MangoHud frame CSV
-for each session, excluding the short startup and summary files.
+for each session, excluding the short startup and summary files, and
+use it as `$run_a` for session A and `$run_b` for session B.
 
 ```sh
 python3 benchmarks/workloads/proton-scene/summarize-game.py "$run_a" --window 60 150 --window 180 210

@@ -109,17 +109,28 @@ static void execute_cases(VkPhysicalDevice physical, VkDevice device, uint32_t f
 		{0xffffffff, 0xffffffff, UINT32_MAX},
 		{0x7f7f7f7f, 0xfffe8180, INT32_MAX},
 		{0x017f80ff, 0xf8027f80, 42},
+		/* The lanes sum to zero, but a partial sum passes a signed limit in one lane order. */
+		{0x81817f7f, 0x7f7f7f7f, INT32_MAX},
+		{0x7f7f8181, 0x7f7f7f7f, INT32_MAX},
+		{0x81817f7f, 0x7f7f7f7f, (uint32_t)INT32_MIN},
+		{0x7f7f8181, 0x7f7f7f7f, (uint32_t)INT32_MIN},
+		/* The sums land one past INT32_MAX, INT32_MIN and UINT32_MAX in turn. */
+		{1, 1, INT32_MAX}, {0xff, 1, (uint32_t)INT32_MIN}, {1, 1, UINT32_MAX},
+		/* A zero dot leaves a nonzero accumulator unchanged. */
+		{0, 0xffffffff, 42},
 	};
 	const uint32_t case_count = sizeof(cases) / sizeof(cases[0]);
 	const int timed = strcmp(mode, "--execute") != 0;
 	const int control = !strcmp(mode, "--control");
 	const uint32_t row_count = timed ? 32768 : case_count;
+	/* Timed rows derive from the first eight cases only, so their input matches earlier runs. */
+	const uint32_t seed_count = timed ? 8 : case_count;
 	const uint32_t group_size = timed ? 32 : 1;
 	uint32_t (*rows)[9] = allocate(row_count, sizeof(*rows));
 	const size_t bytes = row_count * sizeof(*rows);
 	for (uint32_t row = 0; row < row_count; row++) {
-		memcpy(rows[row], cases[row % case_count], sizeof(*rows));
-		if (row >= case_count) {
+		memcpy(rows[row], cases[row % seed_count], sizeof(*rows));
+		if (row >= seed_count) {
 			rows[row][0] ^= row * UINT32_C(2654435761);
 			rows[row][1] ^= row * UINT32_C(2246822519);
 		}
@@ -352,8 +363,9 @@ static void benchmark_cache(VkPhysicalDevice physical, VkDevice device, uint32_t
 	if (count_text) {
 		char *end;
 		unsigned long count = strtoul(count_text, &end, 10);
-		if (end == count_text || *end || count < 2 || count > 2048) {
-			fprintf(stderr, "XELP_PIPELINE_COUNT must be in 2..2048\n");
+		/* strtoul also skips leading space and takes a sign, so the text must start with a digit. */
+		if (count_text[0] < '0' || count_text[0] > '9' || *end || count < 2 || count > 2048) {
+			fprintf(stderr, "XELP_PIPELINE_COUNT must be a decimal number in 2..2048\n");
 			exit(EXIT_FAILURE);
 		}
 		pipeline_count = (unsigned)count;
@@ -558,7 +570,7 @@ int main(int argc, char **argv)
 	const int cache_benchmark = reuse_cache || (cache_arguments && !strcmp(argv[2], "--cache-fresh"));
 	const int execute = cache_benchmark || import_probe || timed || (argc == 3 && !strcmp(argv[2], "--execute"));
 	if (argc != 2 && !execute) {
-		fprintf(stderr, "Usage: %s shader.spv [--execute|--dot|--control|--cache-fresh FILE|--cache-reuse FILE|--cache-probe FILE] [--reverse]\n", argv[0]);
+		fprintf(stderr, "Usage: %s shader.spv [--execute|--dot|--control|--cache-fresh FILE [--reverse]|--cache-reuse FILE [--reverse]|--cache-probe FILE]\n", argv[0]);
 		return EXIT_FAILURE;
 	}
 	VkApplicationInfo app = {

@@ -15,7 +15,10 @@ The following entries are code observations from the [Zen i915 render engine wor
 
 | Workaround | Applicable path |
 | --- | --- |
+| `Wa_1606700617`, `Wa_22010271021` and `Wa_14010826681` | Alder Lake-P and other listed Gen12 platforms set the fixed-function DOP clock gate disable field. |
 | `Wa_1606931601` | Alder Lake-P and related Gen12 platforms enable the early-read disable field. |
+| `Wa_14010919138` | Alder Lake-P and related Gen12 platforms set the tessellation DOP gate disable field. |
+| `Wa_1406941453` | Alder Lake-P and related Gen12 platforms enable the small PL field of the sampler mode register. |
 | `Wa_1409804808` and `Wa_14010229206` | Alder Lake-P and other listed Gen12 platforms set the push constant dereference hold disable and TDL push disable fields. |
 | `Wa_1607297627` | Alder Lake-P, Rocket Lake and Tiger Lake set render-ring power state controls. The comment records conflicting stepping scopes for Tiger Lake and Rocket Lake and the driver's rationale for the broad scope there. |
 

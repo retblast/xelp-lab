@@ -3,28 +3,26 @@
 set -euo pipefail
 export LC_ALL=C
 if [[ $# != 3 || ! -d $1 || ! -d $2 || ! -d $3 ]]; then
-	printf 'Usage: %s STOCK_MESA LAB_MESA EXISTING_OUTPUT_DIRECTORY\n' "$0" >&2
+	printf 'Usage: %s STOCK_MESA LAB_MESA EMPTY_OUTPUT_DIRECTORY\n' "$0" >&2
 	exit 2
 fi
 workload=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 repo=$(realpath "$workload/../../..")
+source "$workload/../common.sh"
+xelp_trap_errors
 out=$(realpath -- "$3")
+xelp_require_empty_dir "$out"
+# MangoHud splits MANGOHUD_CONFIG values at these characters.
+if [[ $out == *[,:\;=]* ]]; then
+	xelp_die "MangoHud cannot log to a path that contains , : ; or =: $out"
+fi
 stock=$(realpath -- "$1")
 lab=$(realpath -- "$2")
 hud=${MANGOHUD_BIN:-mangohud}
 config=autostart_log=1,log_duration=6,log_interval=0,permit_upload=0
-unset MANGOHUD_CONFIGFILE MANGOHUD DISABLE_MANGOHUD VK_INSTANCE_LAYERS
+xelp_scrub_env
+unset DISABLE_MANGOHUD
 export MESA_SHADER_CACHE_DISABLE=true
-
-snapshot() {
-	date -u +%FT%TZ
-	cat /proc/loadavg
-	for f in /sys/firmware/acpi/platform_profile /sys/class/power_supply/*/online \
-		/sys/class/drm/card*/gt_act_freq_mhz; do
-		[[ -r $f ]] && printf '%s %s\n' "$f" "$(cat "$f")"
-	done
-	if command -v sensors >/dev/null; then sensors | awk '/Package id/{print}'; fi
-}
 
 bounded_gears() {
 	local status=0
@@ -38,6 +36,9 @@ bounded_gears() {
 	"$hud" --version
 	for program in vkcube glxgears; do readlink -f "$(command -v "$program")"; done
 	if command -v xrandr >/dev/null; then xrandr --current 2>/dev/null | awk '/ connected|\*/'; fi
+	xelp_source_identity "$repo" "$workload/run.sh" "$workload/summarize.py" "$workload/../common.sh" \
+		"$repo/scripts/verify-mesa" "$repo/scripts/with-mesa"
+	xelp_record_env
 } > "$out/setup.txt"
 
 for name in stock lab; do
@@ -61,7 +62,7 @@ for api in vulkan glx; do
 		driver=${!name}
 		run="$out/$api-$block-$name"
 		mkdir -- "$run"
-		snapshot > "$run/conditions.txt"
+		xelp_snapshot > "$run/conditions.txt"
 		export MANGOHUD_CONFIG="$config,output_folder=$run"
 		if [[ $api == vulkan ]]; then
 			timeout 20s "$hud" "$repo/scripts/with-mesa" "$driver" vulkan 64 -- \
@@ -71,7 +72,7 @@ for api in vulkan glx; do
 			bounded_gears "$hud" "$repo/scripts/with-mesa" "$driver" glx 64 -- \
 				>"$run/app.log" 2>&1
 		fi
-		snapshot >> "$run/conditions.txt"
+		xelp_snapshot >> "$run/conditions.txt"
 	done
 done
 python3 "$workload/summarize.py" "$out" | tee "$out/runs.csv"

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Stub pdftotext: record the arguments and write text to the last argument.
+printf 'pdftotext %s\n' "$*" >> "${STUB_LOG:-/dev/null}"
+printf 'text of %s\n' "${@: -2:1}" > "${@: -1}"

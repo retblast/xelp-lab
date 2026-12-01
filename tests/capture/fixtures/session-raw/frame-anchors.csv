@@ -1,0 +1,2 @@
+frame_log,mtime_unix_ns,frame_elapsed_ns,monotonic_minus_unix_ns,monotonic_raw_minus_unix_ns
+stall.csv,1700000003000000000,3000000000,-1699998999680000000,-1699999000000000000

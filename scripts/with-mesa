@@ -17,15 +17,18 @@ case $api in
 	vulkan)
 		icd=$prefix/share/vulkan/icd.d/intel_icd.$arch.json
 		[[ -r $icd ]] || { printf 'Missing Intel ICD: %s\n' "$icd" >&2; exit 2; }
-		unset VK_ICD_FILENAMES VK_ADD_DRIVER_FILES
-		export VK_DRIVER_FILES=$icd
+		unset VK_ADD_DRIVER_FILES
+		# Loaders before 1.3.207 read only VK_ICD_FILENAMES. Later loaders prefer VK_DRIVER_FILES.
+		export VK_DRIVER_FILES=$icd VK_ICD_FILENAMES=$icd
 		;;
 	glx)
-		[[ -r $prefix/lib/dri/iris_dri.so ]] ||
-			{ printf 'Missing Iris DRI library in %s\n' "$prefix" >&2; exit 2; }
-		unset LIBGL_ALWAYS_SOFTWARE LIBGL_ALWAYS_INDIRECT GALLIUM_DRIVER
+		[[ -r $prefix/lib/libGLX_mesa.so.0 ]] ||
+			{ printf 'Missing Mesa GLX library: %s\n' "$prefix/lib/libGLX_mesa.so.0" >&2; exit 2; }
+		# libglvnd reads __GLX_FORCE_VENDOR_LIBRARY_<screen> before __GLX_VENDOR_LIBRARY_NAME.
+		unset LIBGL_ALWAYS_SOFTWARE LIBGL_ALWAYS_INDIRECT GALLIUM_DRIVER "${!__GLX_FORCE_VENDOR_LIBRARY_@}"
 		export __GLX_VENDOR_LIBRARY_NAME=mesa
 		export MESA_LOADER_DRIVER_OVERRIDE=iris
+		# Mesa before 24.2 loads iris_dri.so from LIBGL_DRIVERS_PATH.
 		export LIBGL_DRIVERS_PATH=$prefix/lib/dri
 		export LD_LIBRARY_PATH=$prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
 		;;

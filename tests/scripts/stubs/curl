@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Stub curl: record the arguments and write "pdf for URL" to the output file.
+printf 'curl %s\n' "$*" >> "${STUB_LOG:-/dev/null}"
+output= url=
+while (($#)); do
+	case $1 in
+		--output) output=$2; shift ;;
+		--) url=$2; shift ;;
+	esac
+	shift
+done
+printf 'pdf for %s\n' "$url" > "$output"

@@ -16,6 +16,6 @@ Collected 2026-11-30 UTC using unprivileged probes. The full inventory stays in 
 | Display | DRM reported eDP-1 and HDMI-A-1 connected. Xwayland reported active modes of 1920x1200 at 59.96 Hz and 2560x1600 at 59.94 Hz respectively. Physical timing was not independently measured. |
 | Telemetry | i915 and power PMUs were visible. Access to specific OA streams and RAPL data must be checked before use. |
 | Local Proton markers | Experimental 11.0 dated 2026-11-12, Proton 10.0-4b, and Proton 9.0-4f. These markers do not identify the runtime used by a game. |
-| Unresolved | DIMM controller interleave, DIMM speed, Steam container driver provenance, and per-game DXVK/VKD3D builds. |
+| Unresolved | DIMM controller interleave, DIMM speed, Steam Runtime 4 container driver provenance, and DXVK/VKD3D builds of other games. [Sniper probes](../benchmarks/experiments/vulkan-driver-provenance.md) verified the system Mesa 26.3.1 drivers inside Sniper. The [PAYDAY 3 baseline](../benchmarks/baselines/payday3-dx11.md) recorded that game's DXVK build and showed it running ANV 26.2.6 in Steam Runtime 4. |
 
 No hardware throughput or sustained thermal conclusion follows from feature flags or instantaneous sysfs values. The Vulkan capability matrix and compile evidence are in the benchmark and research notes.

@@ -8,7 +8,9 @@ scripts/verify-mesa ./result-mesa vulkan 64 -- vulkaninfo --summary
 scripts/verify-mesa ./result-mesa glx 64 -- glxinfo -B
 ```
 
-Use `mesa-experimental32` and `vulkan-tools32` for a proven 32-bit executable. For Vulkan, the launcher selects the target Intel ICD manifest. For GLX, it selects Mesa's GLX implementation and Iris lookup path. The checker confirms dynamic linker initialization of the target library. Also check the Vulkan device or GL renderer reported by the app. GLX tracing identifies Mesa's GLX vendor library. Use the reported accelerated renderer as the Iris smoke-test criterion. EGL and native Wayland OpenGL need separate loader validation.
+The development shell sets `VK_ADD_LAYER_PATH` to the pinned `vulkan-validation-layers` package, so the runners' validation modes find the Khronos layer without a manual path. The layer loads only when a runner enables it.
+
+Use `mesa-experimental32` and `vulkan-tools32` for a proven 32-bit executable. For Vulkan, the launcher selects the target Intel ICD manifest. For GLX, it selects Mesa's GLX vendor library and puts the prefix's `lib` first on the library path. Mesa 24.2 and later ignore `LIBGL_DRIVERS_PATH`, so that library path selects the Gallium driver. The checker confirms dynamic linker initialization of the target library. Also check the Vulkan device or GL renderer reported by the app. GLX tracing identifies Mesa's GLX vendor library. Use the reported accelerated renderer as the Iris smoke-test criterion. EGL and native Wayland OpenGL need separate loader validation.
 
 ## Steam
 

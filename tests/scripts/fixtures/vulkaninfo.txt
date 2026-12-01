@@ -1,0 +1,39 @@
+==========
+VULKANINFO
+==========
+
+Vulkan Instance Version: 1.4.329
+
+
+Instance Extensions: count = 2
+==============================
+	VK_EXT_debug_report                    : extension revision 10
+	VK_KHR_surface                         : extension revision 25
+
+Devices:
+========
+GPU0:
+VkPhysicalDeviceProperties:
+---------------------------
+	apiVersion        = 1.4.318 (4210990)
+	driverVersion     = 26.3.1 (109064193)
+	vendorID          = 0x8086
+	deviceID          = 0x46a6
+	deviceType        = PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU
+	deviceName        = Intel(R) Graphics (ADL GT2)
+	pipelineCacheUUID = 00000000-0000-0000-0000-000000000001
+VkPhysicalDeviceIDProperties:
+-----------------------------
+	deviceUUID      = 00000000-0000-0000-0000-000000000002
+	driverUUID      = 00000000-0000-0000-0000-000000000003
+	deviceLUIDValid = false
+VkPhysicalDeviceDriverProperties:
+---------------------------------
+	driverID           = DRIVER_ID_INTEL_OPEN_SOURCE_MESA
+	driverName         = Intel open-source Mesa driver
+	driverInfo         = Mesa 26.3.1
+	conformanceVersion = 1.4.0.0
+Display id : 0 (Example Monitor (eDP-1)):
+	VkDisplayPropertiesKHR:
+		displayName          = Example Monitor (eDP-1)
+		currentDisplay = Display id : 0 (Example Monitor (eDP-1))

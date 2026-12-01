@@ -19,7 +19,10 @@ fragment shader makes no texture fetches. The rotation case uses three
 independent images in round-robin order. Its allocation count and the image
 used by each barrier change along with reuse. Each trial warms up with 96
 draws and records 20 GPU timestamp intervals. Seven blocks rotate the
-resolution order and alternate which reuse case runs first within each pair.
+resolution order. The order within each pair depended on the size: the
+one-target trial ran first in 6, 2, 4, 4, 2, 6 and 0 of the seven blocks
+for the sizes in table order (`benchmarks/workloads/offscreen/run.sh` lines
+144–152 at commit 5bf7972).
 The CPU checks every active pixel in every target after the measured draws.
 
 ```sh

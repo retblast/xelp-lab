@@ -22,8 +22,11 @@ uses discard loads. The fixed-area test changes only the scissor within
 a fixed render area and uses LOAD to preserve the inactive region.
 Readback checks every active pixel in both regions after the timed draws.
 Each sweep has seven blocks, 96 warmup draws and 20 timestamp intervals
-per trial. Block order rotates the resolution and variant. No GPU
-frequency sample is paired with individual draws.
+per trial. Block order rotates the resolution. Each table row ran in at
+most four of the six variant orders, and the 8-byte 1440×810 row ran only
+in column order or its reverse, so its two-regions-one-image variant
+always ran second (`benchmarks/workloads/offscreen/run.sh` lines 153–157
+at commit 5bf7972). No GPU frequency sample is paired with individual draws.
 
 ```sh
 out=benchmarks/experiments/local/regions-repro
@@ -34,8 +37,9 @@ nix develop -j 1 --cores 2 -c python3 benchmarks/workloads/offscreen/summarize.p
 
 Use fresh directories with `--traffic-regions-noccs` and
 `--traffic-regions-fixed-area` for the other conditions. Use the validation
-modes `--validate-traffic-regions` and
-`--validate-traffic-regions-fixed-area` with Khronos validation available.
+modes `--validate-traffic-regions`,
+`--validate-traffic-regions-fixed-area` and
+`--validate-traffic-regions-batched` with Khronos validation available.
 
 ## Results
 
@@ -69,7 +73,7 @@ nearby is gated on graphics version 12.5. That branch does not execute on
 Alder Lake graphics version 12.0. [ANV rendering entry][render] ·
 [ANV graphics state][gfx]
 
-[debug]: https://gitlab.freedesktop.org/mesa/mesa/-/blob/fec8830e9c94b1d67f3d8469467d5529fb2978cd/src/intel/dev/intel_debug.c#L86
+[debug]: https://gitlab.freedesktop.org/mesa/mesa/-/blob/fec8830e9c94b1d67f3d8469467d5529fb2978cd/src/intel/dev/intel_debug.c#L87
 [isl]: https://gitlab.freedesktop.org/mesa/mesa/-/blob/fec8830e9c94b1d67f3d8469467d5529fb2978cd/src/intel/isl/isl.c#L4270
 [render]: https://gitlab.freedesktop.org/mesa/mesa/-/blob/fec8830e9c94b1d67f3d8469467d5529fb2978cd/src/intel/vulkan/genX_cmd_buffer.c#L6536
 [gfx]: https://gitlab.freedesktop.org/mesa/mesa/-/blob/fec8830e9c94b1d67f3d8469467d5529fb2978cd/src/intel/vulkan/genX_gfx_state.c#L2619

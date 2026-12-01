@@ -8,6 +8,10 @@ fi
 
 icd=$(realpath -- "$1")
 workload=$(dirname -- "${BASH_SOURCE[0]}")
+repo=$(realpath "$workload/../../..")
+. "$repo/benchmarks/workloads/common.sh"
+xelp_scrub_env
+xelp_trap_errors
 build=$(mktemp -d)
 trap 'rm -rf -- "$build"' EXIT
 

@@ -37,6 +37,8 @@ Use a fresh ignored directory under `benchmarks/experiments/local/`.
 Start the unprivileged wrapper and wait for its `ready` marker.
 
 ```sh
+out=benchmarks/experiments/local/imc-repro
+mkdir -p "$out"
 nix develop -j 1 --cores 2 -c benchmarks/workloads/offscreen/imc.sh result-mesa-control "$out"
 ```
 
@@ -45,6 +47,8 @@ counter reader with explicit approval and direct stderr to the same
 directory. Keep the graphics process unprivileged.
 
 ```sh
+out=benchmarks/experiments/local/imc-repro
+perf=/absolute/path/to/bin/perf
 sudo env LC_ALL=C "$perf" stat -a -I 200 --interval-count 120 -x ';' \
   -e 'uncore_imc_free_running_0/data_read/,uncore_imc_free_running_0/data_write/,uncore_imc_free_running_1/data_read/,uncore_imc_free_running_1/data_write/' \
   2> "$out/imc.csv"
@@ -73,8 +77,10 @@ full instrumented window, including submission and fence waits.
 | 720p 2 | 2,657 | 2,112 | 13,148 | 4.22–4.83 |
 | Idle 3 | | 2,832 | 1,944 | |
 
-The estimate subtracts each adjacent idle rate from the load write rate and
-divides by draws per second. This range shows sensitivity to the chosen idle
+The estimate subtracts the write rate of each idle window around the
+phase's pair of load phases from the load write rate and divides by draws
+per second. The first pair uses Idle 1 and Idle 2, and the second pair uses
+Idle 2 and Idle 3. This range shows sensitivity to the chosen idle
 sample. It is not a confidence interval. Increasing the timestamp margin to
 350 ms kept five or six intervals per phase and changed load write rates by
 less than 0.3%.

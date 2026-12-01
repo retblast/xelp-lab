@@ -4,6 +4,9 @@ layout(set = 0, binding = 0) uniform usampler2D source;
 layout(push_constant) uniform Config {
 	uint fetches;
 	uint texture_mask;
+#ifdef XELP_SALT_DRAWS
+	uint salt;
+#endif
 } config;
 layout(location = 0) out uvec4 pixel;
 
@@ -16,5 +19,8 @@ void main()
 		uint texel = texelFetch(source, coord, 0).r;
 		value = (value ^ texel) * 1664525u + 1013904223u;
 	}
+#ifdef XELP_SALT_DRAWS
+	value ^= config.salt;
+#endif
 	pixel = value ^ uvec4(0, 0xa5a5a5a5u, 0x5a5a5a5au, 0xffffffffu);
 }

@@ -12,7 +12,9 @@ object list, this workload would not support prioritizing the path.
 The verified Mesa 26.3.1 ANV control ran on Alder Lake GT2 PCI 8086:46a6,
 Linux 7.3.5-zen1, AC power, balanced profile and CPU 2. The benchmark
 reuses eight primary command buffers, each rendering to the same 320×180
-target with explicit color access barriers. Each sample submits all eight
+area of one 1920×1080 target with explicit color access barriers
+(`benchmarks/workloads/offscreen/scene.c` lines 272 and 373–375 at commit
+5bf7972). Each sample submits all eight
 buffers either separately or as one chained batch, then waits on one fence.
 Only the last buffer changes the shader result from the preflight. Readback
 after the loop checks all 57,600 final pixels against a CPU reference.

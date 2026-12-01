@@ -13,7 +13,7 @@
 
 Flake evaluation, opt-in module evaluation, pinned dev shell, baseline package realization, native driver loader checks, i915 topology query, and the SPIR-V compiler probe ran locally. The Intel-only Mesa packages, debug build, and separate kernel are development outputs. The experimental Mesa dry run required custom compilation. No experimental build or boot was used for these baseline results.
 
-Steam pressure-vessel, 32-bit application loads, EGL, wider execution correctness, performance, memory speed and interleave, and game-specific shader paths remain open.
+At the time, Steam pressure-vessel, 32-bit application loads, EGL, wider execution correctness, performance, memory speed and interleave, and game-specific shader paths remained open. M2 later verified pressure-vessel and 32-bit loading for the probes, and M1 and M6 to M8 measured performance.
 
 ## Packed-dot execution check
 
@@ -72,6 +72,18 @@ The [cached graphics confirmation](benchmarks/experiments/anv-graphics-cache-fir
 
 The [i915 submission probe](benchmarks/experiments/anv-i915-submit-allocations.md) measured about twice the CPU submission wall time for eight draws with 512 unused Vulkan allocations. The kernel list grew by only 16 objects. U2 targets repeated ANV memory-object traversal while preserving the object set.
 
+## Independent review · 2026-12-01 UTC
+
+An [independent review](reports/independent-review.md) of commit 5bf7972 ran on a host without the target GPU. It checked code, records, and upstream source claims. Nothing on that host is a lab result.
+
+- U1 needs gates that the current plan lacks. A sub-2 MiB first chunk cannot be huge-page backed on i915, and every extra heap buffer enters every execbuffer (documented). The candidate's 3.8% slower scalar median was not explained.
+- The U2 experiment changed allocations and kernel objects together, and part of the added time is inside the ioctl (inferred). It needs an arm that varies one without the other.
+- In the M8 sweeps the variant order followed the size, and the synchronization probe's timed groups all began with a broad barrier. The rows argued from small differences need a rerun. The 5 to 8 times gaps stand.
+- The PAYDAY 3 tail metrics leave out the frame after each swapchain change, and the sessions ran ANV 26.2.6 in Steam Runtime 4.
+- The tooling now refuses reused output directories, clears and records inherited driver and layer variables, records the lab commit and GPU clocks, checks validation with a seeded hazard, salts the validation draws, and tests the packed-dot saturation limits. `tests/run-all.sh` checks the tooling without a GPU. The timed command streams and inputs are unchanged.
+
 ## Next work
+
+Run `tests/run-all.sh` and every `--validate*` mode on the lab machine. Run the 16-row packed-dot check on both ANV builds. Then rerun the order-sensitive M8 rows and re-summarize the DX11 sessions, as the [review](reports/independent-review.md) lists.
 
 Confirm the ordering effect with sustained, cycle-aligned runs and sample GPU frequency. Then inspect dependencies and attachment formats in a reproducible native workload for a legal optimization. No ANV patch is justified by the synchronization data. Advance U1 through the chunk-size and graphics growth gates. For U2, time ANV memory-object traversal before prototyping its cache. M4 remains open for a repeatable Proton game scene.

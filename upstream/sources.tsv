@@ -1,7 +1,7 @@
 name	url	commit	scope
 mesa	https://gitlab.freedesktop.org/mesa/mesa.git	fec8830e9c94b1d67f3d8469467d5529fb2978cd	Mesa 26.3.1
 linux	https://github.com/torvalds/linux.git	c03c1a14507dfaf8b856c2608f9ac216021fc222	v7.3 architecture comparison
-linux-zen	https://github.com/zen-kernel/zen-kernel.git	27ec9933d051d2d3b6ce15ab5776f1c0495f5080	v7.3.5-zen1 upstream base
+linux-zen	https://github.com/zen-kernel/zen-kernel.git	27ec9933d051d2d3b6ce15ab5776f1c0495f5080	commit of tag v7.3.5-zen1
 dxvk	https://github.com/doitsujin/dxvk.git	3ae9055e2158d3d21e3cbc3756b5b7786e6309e8	research snapshot
 vkd3d-proton	https://github.com/HansKristian-Work/vkd3d-proton.git	71cae091b06571e51446cf2a937f0b04c237c04d	research snapshot
 intel-graphics-compiler	https://github.com/intel/intel-graphics-compiler.git	5354eaa8c143ca53b8a7f8bf4119213c9f633c9c	research snapshot

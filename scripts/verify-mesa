@@ -12,18 +12,24 @@ case $2 in
 		case $3 in
 			64) arch=x86_64 ;;
 			32) arch=i686 ;;
-			*) exit 2 ;;
+			*) printf 'Expected ELF width 64 or 32.\n' >&2; exit 2 ;;
 		esac
 		icd=$prefix/share/vulkan/icd.d/intel_icd.$arch.json
-		library=$(jq -er '.ICD.library_path' "$icd")
+		[[ -r $icd ]] || { printf 'Missing Intel ICD: %s\n' "$icd" >&2; exit 2; }
+		library=$(jq -er '.ICD.library_path' "$icd") ||
+			{ status=$?; printf 'Missing ICD.library_path in %s\n' "$icd" >&2; exit "$status"; }
 		case $library in
 			/*) ;;
 			*/*) library=${icd%/*}/$library ;;
-			*) library=$prefix/lib/$library ;;
+			*)
+				printf 'Cannot verify library_path %s in %s. The loader resolves a bare name through the dynamic linker search path, not the prefix.\n' \
+					"$library" "$icd" >&2
+				exit 1
+				;;
 		esac
 		;;
 	glx) library=$prefix/lib/libGLX_mesa.so.0 ;;
-	*) exit 2 ;;
+	*) printf 'Expected API vulkan or glx.\n' >&2; exit 2 ;;
 esac
 expected=$(realpath -e -- "$library")
 trace=$(mktemp -d)
@@ -32,16 +38,49 @@ trap 'rm -r -- "$trace"' EXIT
 "$(dirname -- "$0")/with-mesa" "$1" "$2" "$3" -- \
 	env LD_DEBUG=files LD_DEBUG_OUTPUT="$trace/linker" "${@:5}"
 
+# Match a Vulkan ICD, GLX or EGL vendor, Gallium, or DRI driver library by file name.
+is_driver() {
+	local name
+	for name in "${1##*/}" "${2##*/}"; do
+		case $name in
+			libvulkan_*.so*|libGLX_*.so*|libEGL_*.so*|libgallium*.so*|*_dri.so) return 0 ;;
+		esac
+	done
+	return 1
+}
+# A buildEnv prefix such as /run/opengl-driver links each library to another store path.
+from_prefix() {
+	local dir path
+	[[ $2 == "$prefix"/* ]] && return 0
+	for dir in lib lib/dri; do
+		path=$prefix/$dir/${1##*/}
+		[[ -e $path && $(realpath -e -- "$path") == "$2" ]] && return 0
+	done
+	return 1
+}
+
 shopt -s nullglob
-for log in "$trace"/linker.*; do
+logs=("$trace"/linker.*)
+if ((${#logs[@]} == 0)); then
+	printf 'No dynamic linker trace was produced. The workload may be static or secure-execution, or unable to write %s.\n' \
+		"$trace" >&2
+	exit 1
+fi
+pid=
+for log in "${logs[@]}"; do
 	while IFS= read -r candidate; do
 		[[ $candidate = /* ]] || continue
 		actual=$(realpath -e -- "$candidate") || continue
 		if [[ $actual == "$expected" ]]; then
-			printf 'Verified driver initialization (PID %s): %s\n' "${log##*.}" "$actual" >&2
-			exit 0
+			[[ -n $pid ]] || pid=${log##*.}
+		elif is_driver "$candidate" "$actual" && ! from_prefix "$candidate" "$actual"; then
+			printf 'Warning: driver initialized outside %s (PID %s): %s\n' "$prefix" "${log##*.}" "$actual" >&2
 		fi
 	done < <(sed -n 's/.*calling init: \(.*\)$/\1/p' "$log")
 done
+if [[ -n $pid ]]; then
+	printf 'Verified driver initialization (PID %s): %s\n' "$pid" "$expected" >&2
+	exit 0
+fi
 printf 'Driver initialization missing: %s\n' "$expected" >&2
 exit 1

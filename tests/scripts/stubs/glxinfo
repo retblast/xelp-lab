@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Stub glxinfo: record inherited driver selection, then print Mesa-style output.
+{
+	printf 'glxinfo ran\n'
+	env | grep -E '^(VK_|LIBGL_|__GLX_|__EGL_|MESA_LOADER_|GBM_|DRI_PRIME|GALLIUM_)' | sed 's/^/glxinfo env /'
+} >> "${STUB_LOG:-/dev/null}"
+cat -- "$(dirname -- "${BASH_SOURCE[0]}")/../fixtures/glxinfo.txt"

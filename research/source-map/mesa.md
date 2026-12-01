@@ -12,7 +12,7 @@ downstream patches. [Mesa 26.3.1 tree][tree]
 | ANV discovery and properties | `src/intel/vulkan/anv_instance.c`, `anv_physical_device.c` | ANV registers `anv_physical_device_try_create` as its DRM discovery callback. The properties code sets the packed dot acceleration flags for graphics version 12 and later. |
 | ANV submission | `src/intel/vulkan/anv_batch_chain.c`, `i915/anv_batch_chain.c`, `xe/anv_batch_chain.c` | `anv_queue_submit` is the common submission entry point. The i915 and Xe directories contain the kernel-specific paths. |
 | i915 submission objects | `src/intel/vulkan/i915/anv_batch_chain.c`, `anv_device.c`, `anv_private.h` | `setup_execbuf_for_cmd_buffers` walks `device->memory_objects` under the device mutex. `anv_execbuf_add_bo` deduplicates after `anv_bo_get_real` resolves the slab parent. [Submission experiment](../../benchmarks/experiments/anv-i915-submit-allocations.md) |
-| ANV barriers and dynamic state | `src/intel/vulkan/genX_cmd_buffer.c`, `genX_gfx_state.c`, `genX_pipeline.c` | `genX(CmdPipelineBarrier2)` is an entry point for explicit barriers. Static pipeline state and dynamic graphics state are distinct emission paths. |
+| ANV barriers and dynamic state | `src/intel/vulkan/genX_cmd_buffer.c`, `genX_gfx_state.c`, `genX_shader.c` | `genX(CmdPipelineBarrier2)` is an entry point for explicit barriers. Static shader state, which `genX(shader_emit)` packs when a shader is created, and dynamic graphics state are distinct emission paths. |
 | ANV shader compilation | `src/intel/vulkan/anv_shader_compile.c` | `anv_shader_compile` is the driver compiler callback. The file selects stage-specific NIR options and contains shader lowering. NIR is Mesa's intermediate representation. |
 | Vulkan application pipeline cache | `src/vulkan/runtime/vk_pipeline.c`, `vk_pipeline_cache.c` | `vk_pipeline_compile_compute_stage` looks up the cached shader. The cache can deserialize a raw object on lookup. `vk_create_compute_pipeline` publishes valid hit feedback for a successful application-cache lookup. |
 | ANV shader heap | `src/intel/vulkan/anv_device.c`, `anv_shader.c`, `anv_shader_heap.c` | `anv_state_pools_init` sets the chunk sizes. The first `anv_shader_heap_alloc` maps backing buffers on demand. `anv_shader_heap_upload` copies each span to its buffer. See the [Alder Lake experiment](../../benchmarks/experiments/anv-first-shader-buffer.md). |
@@ -22,8 +22,9 @@ downstream patches. [Mesa 26.3.1 tree][tree]
 
 ## Packed 4 × 8-bit dot product path
 
-1. [ANV physical-device properties][anv] advertise `shaderIntegerDotProduct`.
-   Packed signed, unsigned, and mixed-signedness acceleration flags use
+1. [ANV physical-device features][features] advertise
+   `shaderIntegerDotProduct`. In the [properties][anv], packed signed,
+   unsigned, and mixed-signedness acceleration flags use
    `pdevice->info.ver >= 12`, including saturating accumulation. The unpacked
    8-bit acceleration flags are false.
 2. [SPIR-V translation][vtn] handles packed signed `OpSDot` through
@@ -53,6 +54,7 @@ express four signed 8-bit lanes in each 32-bit input without requiring native
   [Mesa 23.3 release notes][simd]
 
 [tree]: https://gitlab.freedesktop.org/mesa/mesa/-/tree/fec8830e9c94b1d67f3d8469467d5529fb2978cd
+[features]: https://gitlab.freedesktop.org/mesa/mesa/-/blob/fec8830e9c94b1d67f3d8469467d5529fb2978cd/src/intel/vulkan/anv_physical_device.c#L824
 [anv]: https://gitlab.freedesktop.org/mesa/mesa/-/blob/fec8830e9c94b1d67f3d8469467d5529fb2978cd/src/intel/vulkan/anv_physical_device.c#L1522
 [vtn]: https://gitlab.freedesktop.org/mesa/mesa/-/blob/fec8830e9c94b1d67f3d8469467d5529fb2978cd/src/compiler/spirv/vtn_alu.c#L1385
 [opts]: https://gitlab.freedesktop.org/mesa/mesa/-/blob/fec8830e9c94b1d67f3d8469467d5529fb2978cd/src/intel/compiler/brw/brw_compiler.c#L188

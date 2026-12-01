@@ -1,0 +1,161 @@
+mode,case,variant,arguments
+default,0,1,640 360 0
+default,1,1,1280 720 0
+default,2,1,1920 1080 0
+default,3,1,1280 720 32
+default,4,1,1280 720 128
+traffic,0,1,1280 720 1 1 2048
+traffic,1,1,1280 720 4 1 2048
+traffic,2,1,1280 720 8 1 2048
+traffic,3,1,1280 720 8 1 256
+traffic,4,1,1920 1080 0 1 256
+traffic,5,1,1920 1080 0 2 256
+traffic,6,1,1920 1080 0 4 256
+traffic,7,1,1280 720 0 4 256
+traffic-discard,0,1,1280 720 1 1 2048 --discard
+traffic-discard,1,1,1280 720 4 1 2048 --discard
+traffic-discard,2,1,1280 720 8 1 2048 --discard
+traffic-discard,3,1,1280 720 8 1 256 --discard
+traffic-discard,4,1,1920 1080 0 1 256 --discard
+traffic-discard,5,1,1920 1080 0 2 256 --discard
+traffic-discard,6,1,1920 1080 0 4 256 --discard
+traffic-discard,7,1,1280 720 0 4 256 --discard
+traffic-sweep,0,1,1280 720 0 4 256 --discard
+traffic-sweep,1,1,1440 810 0 4 256 --discard
+traffic-sweep,2,1,1536 864 0 4 256 --discard
+traffic-sweep,3,1,1600 900 0 4 256 --discard
+traffic-sweep,4,1,1664 936 0 4 256 --discard
+traffic-sweep,5,1,1792 1008 0 4 256 --discard
+traffic-sweep,6,1,1920 1080 0 4 256 --discard
+traffic-sweep-fixed,0,1,1280 720 0 4 256 --discard --fixed-target
+traffic-sweep-fixed,1,1,1440 810 0 4 256 --discard --fixed-target
+traffic-sweep-fixed,2,1,1536 864 0 4 256 --discard --fixed-target
+traffic-sweep-fixed,3,1,1600 900 0 4 256 --discard --fixed-target
+traffic-sweep-fixed,4,1,1664 936 0 4 256 --discard --fixed-target
+traffic-sweep-fixed,5,1,1792 1008 0 4 256 --discard --fixed-target
+traffic-sweep-fixed,6,1,1920 1080 0 4 256 --discard --fixed-target
+sync-probe,0,broad,1280 720 0 4 256 --discard --sync-broad
+sync-probe,0,color,1280 720 0 4 256 --discard --sync-color
+sync-probe,0,grouped,1280 720 0 4 256 --discard --sync-grouped
+sync-probe,1,broad,1920 1080 0 4 256 --discard --sync-broad
+sync-probe,1,color,1920 1080 0 4 256 --discard --sync-color
+sync-probe,1,grouped,1920 1080 0 4 256 --discard --sync-grouped
+traffic-sweep-reuse,0,1,1280 720 0 4 256 --discard --fixed-target
+traffic-sweep-reuse,0,3,1280 720 0 4 256 --discard --rotate-targets
+traffic-sweep-reuse,1,1,1440 810 0 4 256 --discard --fixed-target
+traffic-sweep-reuse,1,3,1440 810 0 4 256 --discard --rotate-targets
+traffic-sweep-reuse,2,1,1536 864 0 4 256 --discard --fixed-target
+traffic-sweep-reuse,2,3,1536 864 0 4 256 --discard --rotate-targets
+traffic-sweep-reuse,3,1,1600 900 0 4 256 --discard --fixed-target
+traffic-sweep-reuse,3,3,1600 900 0 4 256 --discard --rotate-targets
+traffic-sweep-reuse,4,1,1664 936 0 4 256 --discard --fixed-target
+traffic-sweep-reuse,4,3,1664 936 0 4 256 --discard --rotate-targets
+traffic-sweep-reuse,5,1,1792 1008 0 4 256 --discard --fixed-target
+traffic-sweep-reuse,5,3,1792 1008 0 4 256 --discard --rotate-targets
+traffic-sweep-reuse,6,1,1920 1080 0 4 256 --discard --fixed-target
+traffic-sweep-reuse,6,3,1920 1080 0 4 256 --discard --rotate-targets
+traffic-sweep-reuse-controlled,0,1,960 540 0 4 256 --discard --reuse-1
+traffic-sweep-reuse-controlled,0,2,960 540 0 4 256 --discard --reuse-2
+traffic-sweep-reuse-controlled,0,3,960 540 0 4 256 --discard --reuse-3
+traffic-sweep-reuse-controlled,1,1,1120 630 0 4 256 --discard --reuse-1
+traffic-sweep-reuse-controlled,1,2,1120 630 0 4 256 --discard --reuse-2
+traffic-sweep-reuse-controlled,1,3,1120 630 0 4 256 --discard --reuse-3
+traffic-sweep-reuse-controlled,2,1,1200 675 0 4 256 --discard --reuse-1
+traffic-sweep-reuse-controlled,2,2,1200 675 0 4 256 --discard --reuse-2
+traffic-sweep-reuse-controlled,2,3,1200 675 0 4 256 --discard --reuse-3
+traffic-sweep-reuse-controlled,3,1,1280 720 0 4 256 --discard --reuse-1
+traffic-sweep-reuse-controlled,3,2,1280 720 0 4 256 --discard --reuse-2
+traffic-sweep-reuse-controlled,3,3,1280 720 0 4 256 --discard --reuse-3
+traffic-sweep-reuse-controlled,4,1,1360 765 0 4 256 --discard --reuse-1
+traffic-sweep-reuse-controlled,4,2,1360 765 0 4 256 --discard --reuse-2
+traffic-sweep-reuse-controlled,4,3,1360 765 0 4 256 --discard --reuse-3
+traffic-sweep-reuse-controlled,5,1,1440 810 0 4 256 --discard --reuse-1
+traffic-sweep-reuse-controlled,5,2,1440 810 0 4 256 --discard --reuse-2
+traffic-sweep-reuse-controlled,5,3,1440 810 0 4 256 --discard --reuse-3
+traffic-sweep-reuse-controlled,6,1,1920 1080 0 4 256 --discard --reuse-1
+traffic-sweep-reuse-controlled,6,2,1920 1080 0 4 256 --discard --reuse-2
+traffic-sweep-reuse-controlled,6,3,1920 1080 0 4 256 --discard --reuse-3
+traffic-regions,0,1,960 540 0 4 256 --discard --single-region
+traffic-regions,0,2,960 540 0 4 256 --discard --split-regions
+traffic-regions,0,3,960 540 0 4 256 --discard --split-images
+traffic-regions,1,1,1120 630 0 4 256 --discard --single-region
+traffic-regions,1,2,1120 630 0 4 256 --discard --split-regions
+traffic-regions,1,3,1120 630 0 4 256 --discard --split-images
+traffic-regions,2,1,1280 720 0 4 256 --discard --single-region
+traffic-regions,2,2,1280 720 0 4 256 --discard --split-regions
+traffic-regions,2,3,1280 720 0 4 256 --discard --split-images
+traffic-regions,3,1,1440 810 0 4 256 --discard --single-region
+traffic-regions,3,2,1440 810 0 4 256 --discard --split-regions
+traffic-regions,3,3,1440 810 0 4 256 --discard --split-images
+traffic-regions,4,1,1120 630 0 2 256 --discard --single-region
+traffic-regions,4,2,1120 630 0 2 256 --discard --split-regions
+traffic-regions,4,3,1120 630 0 2 256 --discard --split-images
+traffic-regions,5,1,1280 720 0 2 256 --discard --single-region
+traffic-regions,5,2,1280 720 0 2 256 --discard --split-regions
+traffic-regions,5,3,1280 720 0 2 256 --discard --split-images
+traffic-regions,6,1,1440 810 0 2 256 --discard --single-region
+traffic-regions,6,2,1440 810 0 2 256 --discard --split-regions
+traffic-regions,6,3,1440 810 0 2 256 --discard --split-images
+traffic-regions-noccs,0,1,960 540 0 4 256 --discard --single-region
+traffic-regions-noccs,0,2,960 540 0 4 256 --discard --split-regions
+traffic-regions-noccs,0,3,960 540 0 4 256 --discard --split-images
+traffic-regions-noccs,1,1,1120 630 0 4 256 --discard --single-region
+traffic-regions-noccs,1,2,1120 630 0 4 256 --discard --split-regions
+traffic-regions-noccs,1,3,1120 630 0 4 256 --discard --split-images
+traffic-regions-noccs,2,1,1280 720 0 4 256 --discard --single-region
+traffic-regions-noccs,2,2,1280 720 0 4 256 --discard --split-regions
+traffic-regions-noccs,2,3,1280 720 0 4 256 --discard --split-images
+traffic-regions-noccs,3,1,1440 810 0 4 256 --discard --single-region
+traffic-regions-noccs,3,2,1440 810 0 4 256 --discard --split-regions
+traffic-regions-noccs,3,3,1440 810 0 4 256 --discard --split-images
+traffic-regions-noccs,4,1,1120 630 0 2 256 --discard --single-region
+traffic-regions-noccs,4,2,1120 630 0 2 256 --discard --split-regions
+traffic-regions-noccs,4,3,1120 630 0 2 256 --discard --split-images
+traffic-regions-noccs,5,1,1280 720 0 2 256 --discard --single-region
+traffic-regions-noccs,5,2,1280 720 0 2 256 --discard --split-regions
+traffic-regions-noccs,5,3,1280 720 0 2 256 --discard --split-images
+traffic-regions-noccs,6,1,1440 810 0 2 256 --discard --single-region
+traffic-regions-noccs,6,2,1440 810 0 2 256 --discard --split-regions
+traffic-regions-noccs,6,3,1440 810 0 2 256 --discard --split-images
+traffic-regions-fixed-area,0,1,960 540 0 4 256 --discard --single-region
+traffic-regions-fixed-area,0,2,960 540 0 4 256 --discard --split-regions
+traffic-regions-fixed-area,0,3,960 540 0 4 256 --discard --split-images
+traffic-regions-fixed-area,1,1,1120 630 0 4 256 --discard --single-region
+traffic-regions-fixed-area,1,2,1120 630 0 4 256 --discard --split-regions
+traffic-regions-fixed-area,1,3,1120 630 0 4 256 --discard --split-images
+traffic-regions-fixed-area,2,1,1280 720 0 4 256 --discard --single-region
+traffic-regions-fixed-area,2,2,1280 720 0 4 256 --discard --split-regions
+traffic-regions-fixed-area,2,3,1280 720 0 4 256 --discard --split-images
+traffic-regions-fixed-area,3,1,1440 810 0 4 256 --discard --single-region
+traffic-regions-fixed-area,3,2,1440 810 0 4 256 --discard --split-regions
+traffic-regions-fixed-area,3,3,1440 810 0 4 256 --discard --split-images
+traffic-regions-fixed-area,4,1,1120 630 0 2 256 --discard --single-region
+traffic-regions-fixed-area,4,2,1120 630 0 2 256 --discard --split-regions
+traffic-regions-fixed-area,4,3,1120 630 0 2 256 --discard --split-images
+traffic-regions-fixed-area,5,1,1280 720 0 2 256 --discard --single-region
+traffic-regions-fixed-area,5,2,1280 720 0 2 256 --discard --split-regions
+traffic-regions-fixed-area,5,3,1280 720 0 2 256 --discard --split-images
+traffic-regions-fixed-area,6,1,1440 810 0 2 256 --discard --single-region
+traffic-regions-fixed-area,6,2,1440 810 0 2 256 --discard --split-regions
+traffic-regions-fixed-area,6,3,1440 810 0 2 256 --discard --split-images
+traffic-regions-batched,0,1,960 540 0 4 256 --discard --single-region
+traffic-regions-batched,0,2,960 540 0 4 256 --discard --split-regions
+traffic-regions-batched,0,3,960 540 0 4 256 --discard --split-images
+traffic-regions-batched,1,1,1120 630 0 4 256 --discard --single-region
+traffic-regions-batched,1,2,1120 630 0 4 256 --discard --split-regions
+traffic-regions-batched,1,3,1120 630 0 4 256 --discard --split-images
+traffic-regions-batched,2,1,1280 720 0 4 256 --discard --single-region
+traffic-regions-batched,2,2,1280 720 0 4 256 --discard --split-regions
+traffic-regions-batched,2,3,1280 720 0 4 256 --discard --split-images
+traffic-regions-batched,3,1,1440 810 0 4 256 --discard --single-region
+traffic-regions-batched,3,2,1440 810 0 4 256 --discard --split-regions
+traffic-regions-batched,3,3,1440 810 0 4 256 --discard --split-images
+traffic-regions-batched,4,1,1120 630 0 2 256 --discard --single-region
+traffic-regions-batched,4,2,1120 630 0 2 256 --discard --split-regions
+traffic-regions-batched,4,3,1120 630 0 2 256 --discard --split-images
+traffic-regions-batched,5,1,1280 720 0 2 256 --discard --single-region
+traffic-regions-batched,5,2,1280 720 0 2 256 --discard --split-regions
+traffic-regions-batched,5,3,1280 720 0 2 256 --discard --split-images
+traffic-regions-batched,6,1,1440 810 0 2 256 --discard --single-region
+traffic-regions-batched,6,2,1440 810 0 2 256 --discard --split-regions
+traffic-regions-batched,6,3,1440 810 0 2 256 --discard --split-images

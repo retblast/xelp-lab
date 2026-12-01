@@ -11,6 +11,8 @@ The shader dispatches eight single-invocation workgroups. Each workgroup reads t
 
 The test checks only the chosen inputs. It does not measure elapsed GPU time. A larger, output-checked workload is needed to distinguish instruction throughput from launch cost.
 
+The results above used the first eight rows of the case table. Those rows cannot detect saturation applied after each lane instead of once at the end, a sum one past a saturation limit, or a zero dot that discards the accumulator. The checked-in test now has 16 rows and 96 comparisons, and the run prints `PASS: 96 packed dot results match the CPU reference`. The added rows have not run on the lab GPU yet. See the [independent review](../../reports/independent-review.md).
+
 Run in the pinned development shell. The runner validates SPIR-V before it submits work.
 
 ```sh

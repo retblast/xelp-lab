@@ -8,11 +8,15 @@ shopt -u dotglob
 
 section() { printf '\n[%s]\n' "$1"; }
 read_fields() {
-	local field
+	local field value
 	for field in "$@"; do
-		[[ -f $field && -r $field ]] || continue
-		printf '%s: ' "$field"
-		cat -- "$field"
+		[[ -f $field ]] || continue
+		if value=$(cat -- "$field" 2>/dev/null); then
+			# Indent the continuation lines of a multi-line value.
+			printf '%s: %s\n' "$field" "${value//$'\n'/$'\n\t'}"
+		else
+			printf '%s: unreadable\n' "$field"
+		fi
 	done
 }
 try() {
@@ -26,7 +30,8 @@ try() {
 section collection
 date -u +%FT%TZ
 uname -srmo
-try nixos-version --json
+try nixos-version
+try nixos-version --revision
 try nix --version
 
 section cpu-memory
@@ -66,6 +71,10 @@ for card in /sys/class/drm/card*; do
 done
 read_fields /sys/module/i915/parameters/{enable_guc,enable_dc,enable_psr,enable_fbc,force_probe} \
 	/sys/module/xe/parameters/force_probe /proc/sys/dev/i915/perf_stream_paranoid
+if command -v xrandr >/dev/null; then
+	timeout 10s xrandr --current 2>/dev/null |
+		awk '/^[^ ]+ connected/{print $1,$2} /^[[:space:]]+[0-9]+x[0-9]+/{print}'
+fi
 
 section firmware
 if command -v journalctl >/dev/null; then
@@ -83,12 +92,19 @@ read_fields /sys/class/thermal/thermal_zone*/{type,temp} \
 	/sys/class/powercap/intel-rapl:*/{name,energy_uj,constraint_0_power_limit_uw} \
 	/sys/devices/system/cpu/cpu0/cpufreq/{scaling_driver,scaling_governor,energy_performance_preference} \
 	/sys/firmware/acpi/platform_profile
-if command -v xrandr >/dev/null; then
-	timeout 10s xrandr --current 2>/dev/null |
-		awk '/^[^ ]+ connected/{print $1,$2} /^[[:space:]]+[0-9]+x[0-9]+/{print}'
-fi
 
 section graphics
+# Name inherited driver selection, then probe the installed drivers without it.
+selection=0
+for name in VK_DRIVER_FILES VK_ICD_FILENAMES VK_ADD_DRIVER_FILES VK_LOADER_DRIVERS_SELECT \
+	VK_LOADER_DRIVERS_DISABLE MESA_LOADER_DRIVER_OVERRIDE "${!LIBGL_@}" "${!__GLX_@}" "${!__EGL_@}" \
+	GBM_BACKENDS_PATH DRI_PRIME GALLIUM_DRIVER; do
+	[[ -v $name ]] || continue
+	printf 'Driver selection unset for probes: %s=%s\n' "$name" "${!name}"
+	unset "$name"
+	selection=1
+done
+((selection)) || printf 'Driver selection unset for probes: none\n'
 for d in /run/opengl-driver{,-32}; do
 	if [[ -d $d ]]; then
 		printf '%s Iris=%s\n' "$d" "$(readlink -f "$d/lib/dri/iris_dri.so")"
@@ -98,7 +114,9 @@ for d in /run/opengl-driver{,-32}; do
 	fi
 done
 if command -v vulkaninfo >/dev/null; then
+	# displayName and currentDisplay name the attached monitor.
 	timeout 20s vulkaninfo 2>/dev/null | awk '
+		/^[[:space:]]*(displayName|currentDisplay)[[:space:]]*=/ { next }
 		/^[[:space:]]*(VkPhysicalDevice|VK_[A-Z0-9]+_|GPU[0-9]+:)/ ||
 		/^[[:space:]]*[A-Za-z0-9]+[[:space:]]*=/ {
 			if ($0 !~ /(UUID|[Ll][Uu][Ii][Dd])/ &&
@@ -112,7 +130,8 @@ else
 fi
 if command -v glxinfo >/dev/null; then
 	timeout 15s glxinfo 2>/dev/null |
-		awk '/^(direct rendering|OpenGL (vendor|renderer|.*version|.*extensions)):/ || /^    GL_/'
+		awk '/^(direct rendering|OpenGL (vendor|renderer|.*version) string|OpenGL .*extensions):/ ||
+			/^    (Device|Accelerated):/ || /^    GL_/'
 	status=${PIPESTATUS[0]}
 	((status == 0)) || printf 'glxinfo exit status %s\n' "$status"
 fi

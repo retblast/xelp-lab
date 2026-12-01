@@ -18,6 +18,7 @@ The [smoke script](../scripts/smoke-mesa) passed on both the installed 64-bit Me
 ## Reproduce
 
 ```sh
+nix build -j 1 --cores 2 -o result-mesa-control .#mesa-experimental
 prefix=$(nix build --no-link --print-out-paths -j 1 --cores 2 .#mesa-experimental) || exit
 logs=benchmarks/experiments/local/mesa-intel-control-smoke
 mkdir -p "$logs"

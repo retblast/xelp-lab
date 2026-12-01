@@ -9,6 +9,9 @@ fi
 workload=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 packed=$workload/../packed-dot
 repo=$(realpath "$workload/../../..")
+. "$repo/benchmarks/workloads/common.sh"
+xelp_scrub_env
+xelp_trap_errors
 stock=$(realpath -- "$1")
 lab=$(realpath -- "$2")
 out=$(realpath -- "$3")
@@ -17,27 +20,11 @@ order_option=()
 export XELP_PIPELINE_COUNT=48
 if [[ $mode == --stress ]]; then XELP_PIPELINE_COUNT=1536; fi
 if [[ $mode == --reverse ]]; then order_option=(--reverse); fi
-if [[ -e $out/pipelines.csv || -e $out/cache-sizes.csv || -e $out/probe.csv ]]; then
-	printf 'Use a new output directory to keep existing measurements.\n' >&2
-	exit 2
-fi
+xelp_require_empty_dir "$out"
 build=$(mktemp -d)
 trap 'rm -rf -- "$build"' EXIT
 export MESA_SHADER_CACHE_DISABLE=true
-unset VK_INSTANCE_LAYERS MANGOHUD DXVK_HUD XELP_CACHE_VALIDATE_ALL XELP_CACHE_TRACE
 export VK_LOADER_LAYERS_DISABLE='~implicit~'
-
-snapshot() {
-	date -u +%FT%TZ
-	awk '/^Cpus_allowed_list:/{print}' /proc/self/status
-	cat /proc/loadavg
-	if command -v sensors >/dev/null; then sensors | awk '/Package id/{print}'; fi
-}
-{
-	uname -sr
-	printf 'stock=%s\nlab=%s\n' "$stock" "$lab"
-	snapshot
-} > "$out/setup.txt"
 
 # Add a specialization constant to a checked result. Each variant must write a different value.
 awk '
@@ -50,10 +37,22 @@ awk '
 	}
 	{ print }
 ' "$packed/correctness.spvasm" > "$build/cache.spvasm"
+# Each insertion must apply once, or the variants would not differ.
+for line in 'OpDecorate %offset SpecId 0' '%offset = OpSpecConstant %i 0' '%adjusted = OpIAdd %i %r3 %offset'; do
+	[[ $(grep -cFx -- "$line" "$build/cache.spvasm") == 1 ]] ||
+		xelp_die "The generated cache shader needs exactly one line: $line"
+done
 spirv-as --target-env vulkan1.3 -o "$build/cache.spv" "$build/cache.spvasm"
 spirv-val --target-env vulkan1.3 "$build/cache.spv"
 cc -O2 -std=c11 -Wall -Wextra -Werror -o "$build/inspect" "$packed/inspect.c" \
 	$(pkg-config --cflags --libs vulkan)
+{
+	uname -sr
+	printf 'stock=%s\nlab=%s\n' "$stock" "$lab"
+	xelp_record_env
+	xelp_source_identity "$repo" "$packed/inspect.c" "$packed/correctness.spvasm" "$build/cache.spv" "$build/inspect"
+	xelp_snapshot
+} > "$out/setup.txt"
 
 for name in stock lab; do
 	driver=${!name}
@@ -113,4 +112,4 @@ if [[ $mode == --stress ]]; then
 		[[ $(grep -c '^PASS:' "$log") == "$XELP_PIPELINE_COUNT" ]]
 	done
 fi
-snapshot >> "$out/setup.txt"
+xelp_snapshot >> "$out/setup.txt"

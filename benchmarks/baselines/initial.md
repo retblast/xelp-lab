@@ -10,7 +10,7 @@ Target: 8086:46a6 rev 0c. Kernel: 7.3.5-zen1 with i915. See [hardware profile](.
 | Negative control | The verifier rejected a process that ran without initializing ANV. |
 | Shader integer dot reporting | Both ANV versions reported the feature and acceleration for signed, unsigned, and mixed packed 4×8-bit inputs. Both reported acceleration for the corresponding accumulating-saturating packed cases. The ordinary unpacked signed and unsigned 8-bit fields reported false. |
 | Compiler proof | Both ANV versions produced one SIMD8 `dp4a` for the checked-in signed packed SPIR-V shader. The case compiled without dispatch. |
-| 32-bit presence | Nix realized the pinned 32-bit Mesa output. The system prefix points at that same store path. 32-bit process loading remains unverified. |
+| 32-bit presence | Nix realized the pinned 32-bit Mesa output. The system prefix points at that same store path. 32-bit process loading was unverified when this baseline was recorded. The [driver provenance report](../experiments/vulkan-driver-provenance.md) later verified a native 32-bit probe. |
 
 The full local reports and assembly captures are excluded from Git. The acceleration flags describe operations under the [Vulkan specification](https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceShaderIntegerDotProductProperties.html). They do not measure application or pipeline performance.
 

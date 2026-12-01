@@ -11,7 +11,7 @@ from pathlib import Path
 
 def read(path):
 	try:
-		return path.read_text().strip()
+		return path.read_text(errors="replace").strip()
 	except OSError:
 		return ""
 
@@ -90,6 +90,7 @@ def frame_anchors(directory, anchored, writer):
 		try:
 			with path.open("rb") as log:
 				before = os.fstat(log.fileno())
+				head = log.read(4096)
 				log.seek(max(0, before.st_size - 4096))
 				tail = log.read()
 				after = os.fstat(log.fileno())
@@ -97,13 +98,21 @@ def frame_anchors(directory, anchored, writer):
 				continue
 			if not tail.endswith(b"\n"):
 				continue
-			fields = tail.splitlines()[-1].split(b",")
-			if len(fields) < 16 or not fields[-1].isdigit():
+			# Find the elapsed column by name in the header, as the summarizers do.
+			header = next((names for names in (line.split(b",") for line in head.split(b"\n")[:-1])
+				       if b"frametime" in names and b"elapsed" in names), None)
+			if header is None:
 				continue
-			# mtime is realtime. Convert with the current clock offset.
+			fields = tail.splitlines()[-1].split(b",")
+			column = header.index(b"elapsed")
+			if len(fields) != len(header) or not fields[column].isdigit():
+				continue
+			# mtime is realtime. Convert with the current clock offsets.
+			# MangoHud's elapsed runs on CLOCK_MONOTONIC_RAW.
 			wall = time.time_ns()
 			mono = time.monotonic_ns()
-			writer.writerow((path.name, before.st_mtime_ns, int(fields[-1]), mono - wall))
+			raw = time.clock_gettime_ns(time.CLOCK_MONOTONIC_RAW)
+			writer.writerow((path.name, before.st_mtime_ns, int(fields[column]), mono - wall, raw - wall))
 			anchored.add(path.name)
 		except OSError:
 			continue
@@ -127,6 +136,7 @@ def capture_settings(out):
 
 
 def main(out):
+	parent = os.getppid()
 	capture_settings(out)
 	drm = Path("/sys/class/drm")
 	card = next((p for p in sorted(drm.glob("card*")) if p.name[4:].isdigit()
@@ -141,6 +151,7 @@ def main(out):
 	energy = Path("/sys/class/powercap/intel-rapl:0/energy_uj")
 	allowed_maps = re.compile(r"(?:libvulkan_intel\.so|libMangoHud\.so|(?:d3d11|dxgi|d3d12core)\.dll)$", re.I)
 	process = None
+	started = None
 	mappings = set()
 	next_maps = 0
 	previous_threads = {}
@@ -149,55 +160,66 @@ def main(out):
 	     (out / "frame-anchors.csv").open("w", newline="", buffering=1) as anchors:
 		writer = csv.writer(log)
 		anchor_writer = csv.writer(anchors)
-		anchor_writer.writerow(("frame_log", "mtime_unix_ns", "frame_elapsed_ns", "monotonic_minus_unix_ns"))
+		anchor_writer.writerow(("frame_log", "mtime_unix_ns", "frame_elapsed_ns", "monotonic_minus_unix_ns",
+					"monotonic_raw_minus_unix_ns"))
 		writer.writerow(("unix_ns", "monotonic_ns", "game_pid", "game_user_ticks", "game_system_ticks",
 				 "game_rss_pages", "drm_render_ns", "gpu_actual_mhz", "gpu_requested_mhz",
 				 "package_millic", "package_energy_uj", "ac_online", "battery_power_uw",
 				 "mem_available_kib", "cpu_total_ticks", "cpu_idle_ticks",
 				 "drm_client_ids", "top_threads", "game_major_faults",
-				 "game_storage_read_bytes", "sample_cost_us"))
-		while True:
+				 "game_storage_read_bytes", "sample_cost_us", "monotonic_raw_ns"))
+		# A new parent means the wrapper is gone.
+		while os.getppid() == parent:
 			now = time.monotonic_ns()
-			wall = time.time_ns()
+			game = []
 			try:
-				if process is None or not process.exists():
-					process = game_process()
+				wall = time.time_ns()
+				raw = time.clock_gettime_ns(time.CLOCK_MONOTONIC_RAW)
+				game = process_stat(process / "stat") if process else []
+				# A different start time means the PID now belongs to another process.
+				if process is None or len(game) <= 21 or game[19] != started:
+					try:
+						process = game_process()
+					except OSError:
+						process = None
 					previous_threads = {}
-			except OSError:
-				process = None
-			game = process_stat(process / "stat") if process else []
-			threads = []
-			render_ns, clients = "", ""
-			storage = None
-			if len(game) > 21:
-				previous_threads, threads = sample_threads(process, previous_threads)
-				render_ns, clients = render_time(process)
-				storage = re.search(r"^read_bytes:\s*(\d+)$", read(process / "io"), re.M)
-			else:
-				game = []
-			if process and now >= next_maps:
-				next_maps = now + 10_000_000_000
-				for line in read(process / "maps").splitlines():
-					fields = line.split(maxsplit=5)
-					if len(fields) == 6 and allowed_maps.search(fields[-1]) and fields[-1] not in mappings:
-						mappings.add(fields[-1])
-						with (out / "driver-maps.txt").open("a") as maps:
-							print(fields[-1], file=maps)
-			system = [int(tick) for tick in read(Path("/proc/stat")).splitlines()[0].split()[1:9]]
-			memory = re.search(r"^MemAvailable:\s*(\d+)", read(Path("/proc/meminfo")), re.M)
-			sample = (wall, now, process.name if game else "",
-					 game[11] if game else "", game[12] if game else "", game[21] if game else "",
-					 render_ns,
-					 read(card / "gt_act_freq_mhz") if card else "",
-					 read(card / "gt_cur_freq_mhz") if card else "", read(thermal) if thermal else "",
-					 read(energy), max((read(p) for p in ac), default=""),
-					 read(battery / "power_now") if battery else "", memory[1] if memory else "",
-					 sum(system), sum(system[3:5]), clients, json.dumps(threads),
-					 game[9] if game else "", storage[1] if storage else "")
-			frame_anchors(out / "frames", anchored, anchor_writer)
-			elapsed = time.monotonic_ns() - now
-			writer.writerow((*sample, elapsed // 1000))
-			time.sleep(max(0, (0.25 if game else 1) - elapsed / 1e9))
+					game = process_stat(process / "stat") if process else []
+					started = game[19] if len(game) > 21 else None
+				threads = []
+				render_ns, clients = "", ""
+				storage = None
+				if len(game) > 21:
+					previous_threads, threads = sample_threads(process, previous_threads)
+					render_ns, clients = render_time(process)
+					storage = re.search(r"^read_bytes:\s*(\d+)$", read(process / "io"), re.M)
+				else:
+					game = []
+				if process and now >= next_maps:
+					next_maps = now + 10_000_000_000
+					for line in read(process / "maps").splitlines():
+						fields = line.split(maxsplit=5)
+						if len(fields) == 6 and allowed_maps.search(fields[-1]) and fields[-1] not in mappings:
+							mappings.add(fields[-1])
+							with (out / "driver-maps.txt").open("a") as maps:
+								print(fields[-1], file=maps)
+				system = [int(tick) for tick in read(Path("/proc/stat")).splitlines()[0].split()[1:9]]
+				memory = re.search(r"^MemAvailable:\s*(\d+)", read(Path("/proc/meminfo")), re.M)
+				sample = (wall, now, process.name if game else "",
+						 game[11] if game else "", game[12] if game else "", game[21] if game else "",
+						 render_ns,
+						 read(card / "gt_act_freq_mhz") if card else "",
+						 read(card / "gt_cur_freq_mhz") if card else "", read(thermal) if thermal else "",
+						 read(energy), max((read(p) for p in ac), default=""),
+						 read(battery / "power_now") if battery else "", memory[1] if memory else "",
+						 sum(system), sum(system[3:5]), clients, json.dumps(threads),
+						 game[9] if game else "", storage[1] if storage else "")
+				frame_anchors(out / "frames", anchored, anchor_writer)
+				elapsed = time.monotonic_ns() - now
+				writer.writerow((*sample, elapsed // 1000, raw))
+			except Exception as error:
+				# Report and skip one failed sample. Keep sampling.
+				print(f"monotonic_ns={now} sample skipped: {error!r}", file=sys.stderr)
+			time.sleep(max(0, (0.25 if game else 1) - (time.monotonic_ns() - now) / 1e9))
 
 
 if __name__ == "__main__":

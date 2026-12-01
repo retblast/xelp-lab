@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Stub vulkaninfo: record inherited driver selection, load the selected ICD library
+# with the STUB_LOAD program when it is set, then print a fixture.
+{
+	printf 'vulkaninfo ran\n'
+	env | grep -E '^(VK_|LIBGL_|__GLX_|__EGL_|MESA_LOADER_|GBM_|DRI_PRIME|GALLIUM_)' | sed 's/^/vulkaninfo env /'
+} >> "${STUB_LOG:-/dev/null}"
+if [[ -n ${STUB_LOAD-} ]]; then
+	"$STUB_LOAD" "$(jq -r '.ICD.library_path' "$VK_DRIVER_FILES")" || exit 1
+fi
+cat -- "$(dirname -- "${BASH_SOURCE[0]}")/../fixtures/vulkaninfo.txt"
